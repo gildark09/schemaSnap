@@ -138,7 +138,7 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .step b { font-weight: 600; }
 
 /* ---------- workspace ---------- */
-.ws { display: grid; grid-template-columns: 280px minmax(0,1fr) 400px; height: calc(100vh - 106px); min-height: 560px; }
+.ws { display: grid; grid-template-columns: 280px minmax(0,1fr) 400px; height: calc(100vh - 53px); min-height: 560px; }
 .panel { background: var(--surface); overflow: auto; min-width: 0; }
 .panel.left { border-right: 1px solid var(--line); }
 .panel.right { border-left: 1px solid var(--line); display: flex; flex-direction: column; }
