@@ -1,14 +1,5 @@
-/* =====================================================================
-   MEMBER 3 — app.js
-   Connects everything:
-     image in (upload / drop / paste / sample)
-       -> Recognition (JSON)  -> Reconstruct (schema)  -> Store + Validator
-       -> Editor + Review panel  -> SQL page
-   and starts the app when the page opens.
-   ===================================================================== */
-const sampleImages = {}; // sample id -> PNG blob drawn from its gold JSON
+const sampleImages = {};
 
-/* ---------- pages: Workspace / SQL ---------- */
 function showView(name) {
   $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
   $$(".nav button").forEach(b => b.setAttribute("aria-current", b.dataset.view === name ? "page" : "false"));
@@ -16,14 +7,13 @@ function showView(name) {
   if (name === "workspace") setTimeout(() => Editor.render(), 0);
 }
 
-/* ---------- the image ---------- */
 function setImage(blob, name, sampleId = null) {
   Store.image = { blob, name, sampleId, url: URL.createObjectURL(blob) };
   $("#src-sec").hidden = false;
   $("#src-img").src = Store.image.url;
   $("#src-cap").textContent = name;
   $$("[data-sample]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sample === sampleId));
-  // own images need Claude; samples default to the scripted demo
+
   $("#engine").value = sampleId && !Recognition.available() ? "demo" : "claude";
   updateEngineNote();
 }
@@ -51,7 +41,6 @@ function log(lines) {
   $("#log").innerHTML = lines.map(l => `<div><span>${esc(l)}</span></div>`).join("");
 }
 
-/* ---------- the main pipeline: image -> JSON -> schema -> review ---------- */
 async function runPipeline() {
   const engine = $("#engine").value, run = $("#run-btn");
   run.disabled = true;
@@ -59,19 +48,16 @@ async function runPipeline() {
   try {
     log(["1 Recognition · " + (engine === "claude" ? "Claude vision…" : "scripted demo")]);
 
-    // stage 1: image -> raw recognition JSON
     const raw = engine === "claude"
       ? await Recognition.readWithClaude(Store.image.blob, $("#tier").value)
       : Recognition.readDemo(Store.image.sampleId);
 
-    // stages 2-3: raw JSON -> internal schema (samples keep their original box positions)
     const sample = Samples.find(s => s.id === Store.image.sampleId);
     const positions = engine === "demo" && sample
       ? Object.fromEntries(sample.gold.entities.map(e => [Names.norm(e.name), [e.x, e.y]]))
       : null;
     const schema = Reconstruct.toSchema(raw, { name: sample?.title || Store.image.name.replace(/\.\w+$/, ""), positions });
 
-    // stages 4-5: validate + review
     Store.load(schema);
     Editor.notation = schema.notation;
     $("#tb-notation").value = schema.notation;
@@ -94,11 +80,9 @@ async function runPipeline() {
   }
 }
 
-/* ---------- start-up ---------- */
 async function init() {
   Editor.init();
 
-  // top bar
   $$(".nav button").forEach(b => b.onclick = () => showView(b.dataset.view));
   $("#tab-review").onclick = () => showTab("review");
   $("#tab-insp").onclick = () => showTab("insp");
@@ -112,7 +96,6 @@ async function init() {
   };
   $("#theme-btn").textContent = document.documentElement.dataset.theme === "dark" ? "Light" : "Dark";
 
-  // image input: click, drop, paste
   const drop = $("#drop"), fileInput = $("#file-in");
   fileInput.onchange = () => { if (fileInput.files[0]) setImage(fileInput.files[0], fileInput.files[0].name); };
   drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
@@ -131,7 +114,6 @@ async function init() {
   $("#run-btn").onclick = runPipeline;
   $("#blank-btn").onclick = () => { Store.load(emptySchema("Hand-drawn schema")); Editor.addEntity(); };
 
-  // whenever the schema changes, redraw every part of the screen
   Store.onChange(() => {
     $("#tb-undo").disabled = !Store.undoStack.length;
     $("#tb-redo").disabled = !Store.redoStack.length;
@@ -143,7 +125,6 @@ async function init() {
   renderReview();
   renderInspector();
 
-  // sample buttons: each picture is drawn from the sample's gold JSON
   $("#samples").innerHTML = Samples.map(s => `<button class="sample" data-sample="${s.id}"><img alt="" id="thumb-${s.id}"><div><b>${esc(s.title)}</b><span>${esc(s.note)}</span></div></button>`).join("");
   for (const s of Samples) {
     sampleImages[s.id] = await schemaToPng(PortableJSON.toSchema(s.gold), s.notation, s.rotate);
@@ -153,7 +134,6 @@ async function init() {
 
   await Recognition.init();
 
-  // reopen the last session (saved as JSON in localStorage), or run the first sample
   const draft = loadLocal("draft-v2");
   if (draft?.schema?.entities?.length) {
     if (draft.sampleId) pickSample(draft.sampleId);
@@ -172,4 +152,3 @@ async function init() {
 }
 
 init();
-/* ======================== MEMBER 3 ENDS HERE ======================== */

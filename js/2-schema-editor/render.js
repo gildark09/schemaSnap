@@ -1,23 +1,11 @@
-/* =====================================================================
-   MEMBER 2 — render.js
-   Draws the schema as SVG in one of 3 notations:
-     crows = boxes with attribute rows, crow's-foot symbols on the line ends
-     uml   = boxes with "name: TYPE {PK}" lines, "1" / "0..*" text on the ends
-     chen  = rectangles, attribute ovals, relationship diamonds, "1" / "N" / "M" labels
-   print = true gives black-on-white (for exports and the sample pictures).
-   ===================================================================== */
 const Render = {
-  /* colours: page colours (CSS variables) on screen, black on white when printing */
   colors(print) {
     if (print) return { ink: "#111", muted: "#555", bg: "#fff", head: "#f1f1f1", accent: "#111", status: () => "#111" };
     const byStatus = { error: "var(--error)", flagged: "var(--flag)", ok: "var(--ok)", none: "var(--ink)" };
     return { ink: "var(--ink)", muted: "var(--muted)", bg: "var(--surface)", head: "var(--surface-2)", accent: "var(--accent)", status: id => byStatus[Store.statusOf(id)] };
   },
-
   keyText(a) { return a.pk && a.fk ? "PK,FK" : a.pk ? "PK" : a.fk ? "FK" : ""; },
   umlLine(a) { return a.name + (a.type ? ": " + a.type : "") + (a.pk || a.fk ? ` {${Render.keyText(a)}}` : ""); },
-
-  /* size of every entity box: Map(entity id -> { x, y, w, h, ovals? }) */
   boxes(s, notation) {
     const boxes = new Map();
     for (const e of s.entities) {
@@ -30,7 +18,6 @@ const Render = {
         b.w = Math.max(130, textWidth(e.name, true) + 30, ...e.attributes.map(a => textWidth(Render.umlLine(a)) + 22));
         b.h = 38 + Math.max(1, e.attributes.length) * 20;
       } else {
-        // Chen: small box, attribute ovals spread evenly around it
         b.w = Math.max(110, textWidth(e.name, true) + 34);
         b.h = 44;
         const cx = b.x + b.w / 2, cy = b.y + b.h / 2, n = e.attributes.length;
@@ -44,15 +31,11 @@ const Render = {
     }
     return boxes;
   },
-
-  /* point where the line from the box centre towards (px, py) leaves the box */
   edgePoint(b, px, py) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = px - cx, dy = py - cy;
     const k = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
     return [cx + dx * k, cy + dy * k];
   },
-
-  /* returns { markup, bounds } */
   draw(s, { notation = "crows", print = false, selected = null } = {}) {
     const C = Render.colors(print);
     const boxes = Render.boxes(s, notation);
@@ -63,7 +46,6 @@ const Render = {
       `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" style="stroke:${color};stroke-width:${width}px;stroke-dasharray:${dash || "none"}"/>`;
     let out = "";
 
-    /* ---------- relationships (drawn first, so boxes cover the line ends) ---------- */
     for (const r of s.relationships) {
       const A = boxes.get(r.a), B = boxes.get(r.b);
       const color = print ? C.ink : C.status(r.id);
@@ -71,7 +53,7 @@ const Render = {
       const width = selected?.id === r.id ? 2.8 : 1.4;
       out += `<g data-rid="${r.id}">`;
 
-      if (!A || !B) { // one end not attached: short dashed stub with a "?"
+      if (!A || !B) {
         const K = A || B;
         if (K) out += line(K.x + K.w, K.y + 14, K.x + K.w + 70, K.y + 14, color, 1.6, "4 3") + text(K.x + K.w + 74, K.y + 18, "? " + (A ? r.bText : r.aText), { size: 11, fill: "var(--error)", italic: true })
           + `<line class="r-hit" x1="${K.x + K.w}" y1="${K.y + 14}" x2="${K.x + K.w + 70}" y2="${K.y + 14}"/>`;
@@ -82,9 +64,9 @@ const Render = {
       const P1 = Render.edgePoint(A, B.x + B.w / 2, B.y + B.h / 2);
       const P2 = Render.edgePoint(B, A.x + A.w / 2, A.y + A.h / 2);
       const len = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]) || 1;
-      const u = [(P2[0] - P1[0]) / len, (P2[1] - P1[1]) / len]; // direction A -> B
+      const u = [(P2[0] - P1[0]) / len, (P2[1] - P1[1]) / len];
       const back = [-u[0], -u[1]];
-      // label position next to a line end
+
       const near = (P, dir, dist) => [P[0] + dir[0] * dist - dir[1] * 12, P[1] + dir[1] * dist + dir[0] * 12];
 
       if (notation === "chen") {
@@ -112,7 +94,6 @@ const Render = {
       out += `<line class="r-hit" x1="${r1(P1[0])}" y1="${r1(P1[1])}" x2="${r1(P2[0])}" y2="${r1(P2[1])}"/></g>`;
     }
 
-    /* ---------- entities ---------- */
     for (const e of s.entities) {
       const b = boxes.get(e.id);
       const color = print ? C.ink : C.status(e.id);
@@ -152,8 +133,6 @@ const Render = {
     }
     return { markup: out, bounds: Render.bounds(boxes) };
   },
-
-  /* one crow's-foot end. P = point on the box edge, u = direction away from the box */
   crowsFoot(P, u, end, color, bg) {
     const n = [-u[1], u[0]];
     const at = d => [P[0] + u[0] * d, P[1] + u[1] * d];
@@ -164,11 +143,9 @@ const Render = {
     let svg = "";
     if (isMany(end)) { const c = at(14); svg += seg(c, [P[0] + n[0] * 8, P[1] + n[1] * 8]) + seg(c, P) + seg(c, [P[0] - n[0] * 8, P[1] - n[1] * 8]); }
     else svg += bar(9);
-    svg += isRequired(end) ? bar(isMany(end) ? 19 : 16) : circle(22); // | = at least one, o = zero allowed
+    svg += isRequired(end) ? bar(isMany(end) ? 19 : 16) : circle(22);
     return svg;
   },
-
-  /* rectangle around everything that was drawn */
   bounds(boxes) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const b of boxes.values()) {
@@ -178,8 +155,6 @@ const Render = {
     if (x0 === Infinity) return { x: 0, y: 0, w: 400, h: 300 };
     return { x: x0 - 40, y: y0 - 40, w: x1 - x0 + 80, h: y1 - y0 + 80 };
   },
-
-  /* a complete black-on-white SVG file */
   svgFile(s, notation) {
     const d = Render.draw(s, { notation, print: true });
     const b = d.bounds;

@@ -1,22 +1,7 @@
-/* =====================================================================
-   MEMBER 1 — portable-json.js
-   SchemaSnap JSON v1: the file you get from Export -> "Editable schema (.json)".
-   It uses NAMES to link things, so people can read and edit it:
-   {
-     "format": "schemasnap/v1", "name": "Online store", "notation": "crows",
-     "entities": [ { "name": "Order", "x": 390, "y": 40,
-                     "attributes": [ { "name": "customer_id", "type": "INT", "fk": "Customer.customer_id" } ] } ],
-     "relationships": [ { "a": "Customer", "b": "Order", "endA": "1..1", "endB": "0..N", "label": "places" } ]
-   }
-   Inside the app we use IDS instead of names (names can change while editing).
-   ===================================================================== */
-
-/* an empty internal schema */
 function emptySchema(name = "Untitled schema") {
   return { name, notation: "crows", entities: [], relationships: [] };
 }
 
-/* new attribute / entity / relationship objects (internal format) */
 function makeAttribute(name, extra = {}) {
   return { id: newId("a"), name, type: "", pk: false, fk: null, confidence: 1, checked: false, ack: [], ...extra };
 }
@@ -28,25 +13,22 @@ function makeRelationship(a, b, extra = {}) {
 }
 
 const PortableJSON = {
-  /* SchemaSnap JSON (names) -> internal schema (ids) */
   toSchema(json) {
     const s = emptySchema(json.name || "Imported schema");
     s.notation = json.notation || "crows";
     const byName = new Map();
 
-    // 1) entities and attributes
     for (const e of json.entities || []) {
       const ent = makeEntity(e.name, { weak: !!e.weak, x: e.x ?? null, y: e.y ?? null });
       for (const a of e.attributes || []) {
         const att = makeAttribute(a.name, { type: a.type || "", pk: !!a.pk });
-        att.fkText = a.fk || null; // "Customer.customer_id" — resolved in step 2
+        att.fkText = a.fk || null;
         ent.attributes.push(att);
       }
       s.entities.push(ent);
       byName.set(Names.norm(e.name), ent);
     }
 
-    // 2) turn "Entity.attribute" text into { entity: id, attr: id }
     for (const ent of s.entities) {
       for (const att of ent.attributes) {
         if (att.fkText) {
@@ -59,15 +41,12 @@ const PortableJSON = {
       }
     }
 
-    // 3) relationships: entity names -> entity ids
     for (const r of json.relationships || []) {
       s.relationships.push(makeRelationship(byName.get(Names.norm(r.a))?.id ?? null, byName.get(Names.norm(r.b))?.id ?? null,
         { aText: r.a, bText: r.b, endA: r.endA ?? null, endB: r.endB ?? null, label: r.label || "" }));
     }
     return s;
   },
-
-  /* internal schema (ids) -> SchemaSnap JSON (names) */
   fromSchema(s) {
     const entityName = id => s.entities.find(e => e.id === id)?.name ?? "?";
     return {

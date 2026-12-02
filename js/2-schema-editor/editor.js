@@ -1,17 +1,11 @@
-/* =====================================================================
-   MEMBER 2 — editor.js
-   The interactive diagram: drag boxes, scroll to zoom, drag the background
-   to pan, click to select, "+ Entity", "+ Relationship", Delete, Ctrl+Z / Ctrl+Y.
-   ===================================================================== */
 const Editor = {
   svg: null,
-  view: { x: 0, y: 0, zoom: 1 }, // pan and zoom of the canvas
+  view: { x: 0, y: 0, zoom: 1 },
   notation: "crows",
-  addingRel: false,               // true while waiting for the user to click two entities
+  addingRel: false,
   firstEntity: null,
   drag: null,
   lastBounds: null,
-
   init() {
     Editor.svg = $("#erd");
     Editor.svg.addEventListener("pointerdown", Editor.pointerDown);
@@ -39,13 +33,10 @@ const Editor = {
     });
     new ResizeObserver(() => Editor.applyView()).observe($("#canvas-wrap"));
   },
-
-  /* screen position -> diagram position */
   toDiagram(e) {
     const r = Editor.svg.getBoundingClientRect();
     return { x: (e.clientX - r.left - Editor.view.x) / Editor.view.zoom, y: (e.clientY - r.top - Editor.view.y) / Editor.view.zoom };
   },
-
   pointerDown(e) {
     if (!Store.schema) return;
     const entityEl = e.target.closest("[data-eid]");
@@ -63,7 +54,6 @@ const Editor = {
       Editor.drag = { type: "pan", viewX: Editor.view.x, viewY: Editor.view.y, startX: e.clientX, startY: e.clientY, moved: false };
     }
   },
-
   pointerMove(e) {
     const d = Editor.drag;
     if (!d) return;
@@ -80,23 +70,20 @@ const Editor = {
       Editor.applyView();
     }
   },
-
   pointerUp() {
     const d = Editor.drag;
     Editor.drag = null;
     if (!d) return;
     if (d.type === "entity" && d.moved) {
-      // the box was moved directly, so save the old version for undo here
       Store.undoStack.push(d.before);
       Store.redoStack = [];
       Store.changed();
     } else if (d.type === "entity") {
       select({ kind: "entity", id: d.ent.id });
     } else if (!d.moved) {
-      select(null); // click on empty background
+      select(null);
     }
   },
-
   wheel(e) {
     e.preventDefault();
     Editor.zoomAt(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY);
@@ -109,7 +96,6 @@ const Editor = {
     v.zoom = zoom;
     Editor.applyView();
   },
-
   setAddingRel(on) {
     Editor.addingRel = on;
     Editor.firstEntity = null;
@@ -128,7 +114,6 @@ const Editor = {
     Editor.setAddingRel(false);
     select({ kind: "rel", id: r.id });
   },
-
   addEntity() {
     if (!Store.schema) Store.load(emptySchema("Hand-drawn schema"));
     const rect = Editor.svg.getBoundingClientRect();
@@ -142,7 +127,6 @@ const Editor = {
     Store.edit(s => s.entities.push(ent));
     select({ kind: "entity", id: ent.id });
   },
-
   deleteSelected() {
     const sel = Store.selected;
     if (!sel) return;
@@ -158,7 +142,6 @@ const Editor = {
     select(null);
     toast("Deleted. Press Ctrl+Z to undo.");
   },
-
   render() {
     $("#empty-canvas").hidden = !!Store.schema?.entities.length;
     if (!Store.schema) { Editor.svg.innerHTML = ""; return; }
@@ -170,7 +153,6 @@ const Editor = {
   applyView() {
     $("#vp")?.setAttribute("transform", `translate(${Editor.view.x},${Editor.view.y}) scale(${Editor.view.zoom})`);
   },
-  /* zoom so the whole diagram fits on screen */
   fit() {
     Editor.render();
     const b = Editor.lastBounds, r = Editor.svg.getBoundingClientRect();

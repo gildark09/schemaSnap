@@ -5,8 +5,7 @@
 <title>SchemaSnap</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script>
-/* apply the saved light/dark choice before first paint; no choice = follow the system setting */
-try { const t = JSON.parse(localStorage.getItem("schemasnap:theme")); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch { /* storage unavailable */ }
+try { const t = JSON.parse(localStorage.getItem("schemasnap:theme")); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -28,7 +27,6 @@ try { const t = JSON.parse(localStorage.getItem("schemasnap:theme")); if (t === 
   </div>
 </header>
 
-<!-- ===================== WORKSPACE ===================== -->
 <section class="view active" id="view-workspace">
   <div class="ws">
     <aside class="panel left">
@@ -103,7 +101,6 @@ try { const t = JSON.parse(localStorage.getItem("schemasnap:theme")); if (t === 
   </div>
 </section>
 
-<!-- ===================== SQL ===================== -->
 <section class="view" id="view-sql">
   <div class="page">
     <div class="page-head">
@@ -116,19 +113,16 @@ try { const t = JSON.parse(localStorage.getItem("schemasnap:theme")); if (t === 
   </div>
 </section>
 
-<!-- Member 1: JSON input -->
 <script src="js/1-json-input/helpers.js"></script>
 <script src="js/1-json-input/samples.js"></script>
 <script src="js/1-json-input/portable-json.js"></script>
 <script src="js/1-json-input/recognition.js"></script>
 <script src="js/1-json-input/reconstruct.js"></script>
-<!-- Member 2: schema + diagram editor -->
 <script src="js/2-schema-editor/store.js"></script>
 <script src="js/2-schema-editor/validator.js"></script>
 <script src="js/2-schema-editor/render.js"></script>
 <script src="js/2-schema-editor/editor.js"></script>
 <script src="js/2-schema-editor/panels.js"></script>
-<!-- Member 3: SQL output + app start-up (app.js must be last) -->
 <script src="js/3-sql-output/types.js"></script>
 <script src="js/3-sql-output/sql-generator.js"></script>
 <script src="js/3-sql-output/postgres-check.js"></script>

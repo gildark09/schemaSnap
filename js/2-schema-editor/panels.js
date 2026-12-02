@@ -1,11 +1,3 @@
-/* =====================================================================
-   MEMBER 2 — panels.js
-   The right-hand panel:
-     Review tab    = every open issue from the validator, with Fix / Correct as is / Edit buttons
-     Inspector tab = edit the selected entity or relationship (or the schema name)
-   ===================================================================== */
-
-/* select an entity / relationship (or null) and refresh the screen */
 function select(sel) {
   Store.selected = sel;
   Editor.render();
@@ -21,7 +13,6 @@ function showTab(which) {
   $("#tb-insp").hidden = which !== "insp";
 }
 
-/* readable name of what an issue is about: "Order", "Order.status" or "Customer — Order" */
 function issueTargetName(i) {
   if (i.kind === "rel") {
     const r = Store.rel(i.rid);
@@ -31,7 +22,6 @@ function issueTargetName(i) {
   return i.kind === "attr" ? `${e?.name}.${e?.attributes.find(a => a.id === i.aid)?.name}` : e?.name;
 }
 
-/* ---------------- Review tab ---------------- */
 function renderReview() {
   const box = $("#tb-review");
   const open = Store.schema ? Store.openIssues() : [];
@@ -81,7 +71,6 @@ function renderReview() {
   };
 }
 
-/* ---------------- Inspector tab ---------------- */
 function renderInspector() {
   const box = $("#tb-insp"), s = Store.schema, sel = Store.selected;
   if (!s) { box.innerHTML = `<div class="insp"><p class="muted">Select an entity or a relationship to edit it.</p></div>`; return; }
@@ -124,7 +113,6 @@ function renderEntityEditor(box, e, entityOptions) {
     </div>
     <button class="btn sm ghost" id="in-back">← All entities</button></div>`;
 
-  // every change edits the schema through the Store (so it can be undone) and marks it as checked
   const editEntity = fn => Store.edit(s => { const ent = s.entities.find(x => x.id === e.id); fn(ent, s); ent.checked = true; });
   $("#in-ent-name").onchange = ev => editEntity(ent => { ent.name = ev.target.value.trim(); });
   $("#in-ent-weak").onchange = ev => editEntity(ent => { ent.weak = ev.target.checked; });
@@ -174,4 +162,3 @@ function renderRelEditor(box, r, entityOptions) {
   $("#in-delete").onclick = () => Editor.deleteSelected();
   $("#in-back").onclick = () => select(null);
 }
-/* ======================== MEMBER 2 ENDS HERE ======================== */

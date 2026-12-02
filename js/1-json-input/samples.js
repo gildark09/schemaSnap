@@ -1,12 +1,3 @@
-/* =====================================================================
-   MEMBER 1 — samples.js
-   The 3 built-in demo diagrams. Each one has two JSON objects:
-     gold     = the correct schema (SchemaSnap JSON v1). The sample picture is drawn from it.
-     recorded = a pretend Claude reply (same JSON shape Claude returns), written by hand
-                with typical reading mistakes: misspelled names, missing PK markers,
-                unreadable cardinality and one connector that is not really in the picture.
-   This lets the website work without Claude ("Scripted demo" engine).
-   ===================================================================== */
 const Samples = [
   {
     id: "store", title: "Online store", notation: "crows", note: "Crow's Foot · 5 entities", rotate: -1.2,

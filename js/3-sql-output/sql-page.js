@@ -1,7 +1,3 @@
-/* =====================================================================
-   MEMBER 3 — sql-page.js
-   The SQL page (locked until the review list is empty) and the Export dialog.
-   ===================================================================== */
 function renderSQL() {
   const box = $("#sql-body"), s = Store.schema;
 
@@ -53,7 +49,6 @@ function renderSQL() {
   };
 }
 
-/* turn a schema drawing into a PNG (also used to make the 3 sample pictures) */
 async function schemaToPng(schema, notation, rotateDegrees = 0) {
   const svg = Render.svgFile(schema, notation);
   const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
@@ -65,7 +60,7 @@ async function schemaToPng(schema, notation, rotateDegrees = 0) {
   g.fillStyle = "#fff";
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.translate(canvas.width / 2, canvas.height / 2);
-  g.rotate(rotateDegrees * Math.PI / 180);       // a slight tilt makes it look like a photo/scan
+  g.rotate(rotateDegrees * Math.PI / 180);
   if (rotateDegrees) g.filter = "blur(0.8px)";
   g.drawImage(img, -w / 2, -h / 2, w, h);
   return new Promise(ok => canvas.toBlob(ok, "image/png"));
@@ -84,6 +79,6 @@ function exportDialog() {
     <div class="row"><button class="btn ghost" data-close>Close</button></div>`);
   $("#ex-png", m).onclick = async () => downloadFile(base + ".png", await schemaToPng(Store.schema, Editor.notation));
   $("#ex-svg", m).onclick = () => downloadFile(base + ".svg", Render.svgFile(Store.schema, Editor.notation));
-  // internal schema -> SchemaSnap JSON v1 -> pretty JSON text (2-space indent)
+
   $("#ex-json", m).onclick = () => downloadFile(base + ".json", JSON.stringify(PortableJSON.fromSchema(Store.schema), null, 2));
 }
