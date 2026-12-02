@@ -1,6 +1,9 @@
 SchemaSnap - website code
 
-index.html   The whole website (HTML, CSS and JavaScript in one file, 2,441 lines).
+index.html   The page layout (HTML only): header, Workspace page, SQL page.
+style.css    How it looks: colours, fonts, spacing, light/dark theme.
+script.js    What it does: all the JavaScript (recognition, validation, ERD editor,
+             SQL generator, PostgreSQL check). The module map is at the top.
 pglite/      The PostgreSQL engine files used by the SQL tab's executability check.
              Keep this folder next to index.html.
 
